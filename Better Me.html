@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>Better Me · 遇见更好的自己</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        dopamine: {
+                            orange: '#FF8C42',
+                            pink: '#FF6B8B',
+                            yellow: '#F9C74F',
+                            mint: '#43AA8B',
+                            sky: '#4D9DE0',
+                            purple: '#9B5DE5',
+                            coral: '#F48C6E',
+                            lime: '#A7C957',
+                        }
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+                    },
+                    boxShadow: {
+                        'orange-glow': '0 15px 35px -5px rgba(255, 140, 66, 0.15), 0 0 0 1px rgba(255,140,66,0.05)',
+                        'sky-glow': '0 15px 35px -5px rgba(77, 157, 224, 0.15), 0 0 0 1px rgba(77, 157, 224, 0.05)',
+                        'pink-glow': '0 15px 35px -5px rgba(255, 107, 139, 0.15), 0 0 0 1px rgba(255, 107, 139, 0.05)',
+                        'mint-glow': '0 15px 35px -5px rgba(67, 170, 139, 0.15), 0 0 0 1px rgba(67, 170, 139, 0.05)',
+                        'purple-glow': '0 15px 35px -5px rgba(155, 93, 229, 0.15), 0 0 0 1px rgba(155, 93, 229, 0.05)',
+                        'yellow-glow': '0 15px 35px -5px rgba(249, 199, 79, 0.15), 0 0 0 1px rgba(249, 199, 79, 0.05)',
+                        'glass': 'inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 4px 6px -1px rgba(0, 0, 0, 0.05)',
+                    },
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            /* 极浅奶油黄阳光渐变背景 */
+            background: linear-gradient(135deg, #FFFCE0 0%, #FFF8E7 50%, #FFFFFF 100%);
+            min-height: 100vh;
+            color: #334155;
+        }
+        .hover-lift:hover { transform: translateY(-3px); filter: brightness(1.02); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        button:active { transform: scale(0.96); }
+        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.02); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 140, 66, 0.5); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255, 140, 66, 0.8); }
+        
+        /* 动效 */
+        .timer-pulse { animation: pulseGlow 1.5s infinite; }
+        @keyframes pulseGlow {
+            0% { box-shadow: 0 0 0 0 rgba(77, 157, 224, 0.4); }
+            70% { box-shadow: 0 0 0 12px rgba(77, 157, 224, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(77, 157, 224, 0); }
+        }
+
+        /* 流体网格渐变与呼吸动画 */
+        @keyframes blob {
+            0% { transform: translate(0px, 0px) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+            100% { transform: translate(0px, 0px) scale(1); }
+        }
+        .animate-blob { animation: blob 7s infinite; }
+        .animation-delay-2000 { animation-delay: 2s; }
+        .animation-delay-4000 { animation-delay: 4s; }
+        
+        /* 毛玻璃输入框和卡片 */
+        .glass-panel { background: rgba(255, 255, 255, 0.65); backdrop-filter: blur(8px); }
+        .glass-input { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(4px); transition: all 0.2s; }
+        .glass-input:focus { background: #FFFFFF; transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); outline: none; }
+        
+        .task-completed-text { text-decoration: line-through; color: #94A3B8; }
+        .mood-emoji { transition: all 0.2s ease; cursor: pointer; filter: grayscale(20%); opacity: 0.8; }
+        .mood-emoji:hover { transform: scale(1.15); filter: grayscale(0%); opacity: 1; drop-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        .mood-active { transform: scale(1.25); filter: grayscale(0%); opacity: 1; drop-shadow: 0 2px 8px #F9C74F; }
+        
+        /* 弹窗样式 */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(15, 23, 42, 0.3); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; z-index: 1000; visibility: hidden; opacity: 0; transition: all 0.2s ease-out; }
+        .modal-overlay.active { visibility: visible; opacity: 1; }
+        .modal-content { background: #FFFFFF; border-radius: 24px; max-width: 90vw; width: 440px; max-height: 80vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); border-top: 6px solid #FF8C42; transform: scale(0.95) translateY(10px); transition: all 0.2s ease-out; }
+        .modal-overlay.active .modal-content { transform: scale(1) translateY(0); }
+    </style>
+</head>
+<body class="font-sans p-4 md:p-6 lg:p-8">
+    <div class="max-w-7xl mx-auto space-y-8">
+        
+        <!-- 头部导航与心情 -->
+        <div class="flex flex-wrap justify-between items-center gap-4 mb-4">
+            <div>
+                <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight bg-gradient-to-r from-dopamine-orange via-dopamine-pink to-dopamine-purple bg-clip-text text-transparent drop-shadow-sm">
+                    <i class="fas fa-rocket text-dopamine-orange mr-1"></i> Better Me.
+                </h1>
+                <p class="text-orange-700/80 text-xs sm:text-sm mt-2 flex items-center gap-2 font-medium tracking-wide">
+                    <i class="far fa-calendar-alt text-dopamine-orange"></i>
+                    <span id="currentDate"></span>
+                    <span class="w-1.5 h-1.5 bg-orange-400 rounded-full hidden sm:block"></span>
+                    <span class="hidden sm:inline">Track your habits. Build your discipline. Become who you want to be.</span>
+                </p>
+                <p class="text-orange-700/80 text-xs mt-1 block sm:hidden font-medium">Track your habits. Build your discipline.</p>
+            </div>
+            <div class="glass-panel rounded-2xl shadow-sm px-5 py-3 flex items-center gap-4 border border-orange-100">
+                <span class="text-sm font-bold text-dopamine-orange flex items-center gap-1.5"><i class="far fa-smile-wink"></i> 心情</span>
+                <div class="flex gap-3 text-2xl">
+                    <span data-mood="happy" class="mood-emoji">😊</span>
+                    <span data-mood="neutral" class="mood-emoji">😐</span>
+                    <span data-mood="sad" class="mood-emoji">😔</span>
+                </div>
+                <div class="w-px h-6 bg-orange-200/50"></div>
+                <button id="btnMoodHistory" class="text-gray-400 hover:text-dopamine-orange transition flex items-center justify-center p-1" title="查看心情历史">
+                    <i class="fas fa-history text-lg"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- 历史记录弹窗 (统一管理) -->
+        <div id="moodHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-dopamine-orange"><div class="flex justify-between items-center border-b border-orange-100 pb-4 mb-4"><h3 class="text-lg font-bold text-dopamine-orange"><i class="far fa-smile text-dopamine-orange"></i> 心情日记</h3><button class="close-modal text-gray-400 hover:text-dopamine-orange text-2xl">&times;</button></div><div id="moodHistoryList" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+        <div id="taskHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-dopamine-pink"><div class="flex justify-between items-center border-b border-pink-100 pb-4 mb-4"><h3 class="text-lg font-bold text-dopamine-pink"><i class="fas fa-check-circle text-dopamine-pink"></i> 任务归档</h3><button class="close-modal text-gray-400 hover:text-dopamine-pink text-2xl">&times;</button></div><div id="taskHistoryList" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+        <div id="foodHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-dopamine-mint"><div class="flex justify-between items-center border-b border-green-100 pb-4 mb-4"><h3 class="text-lg font-bold text-dopamine-mint"><i class="fas fa-utensils text-dopamine-mint"></i> 饮食记录历史</h3><button class="close-modal text-gray-400 hover:text-dopamine-mint text-2xl">&times;</button></div><div id="foodHistoryList" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+        <div id="workCheckHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-dopamine-sky"><div class="flex justify-between items-center border-b border-blue-100 pb-4 mb-4"><h3 class="text-lg font-bold text-dopamine-sky"><i class="fas fa-clock text-dopamine-sky"></i> 时段记录历史</h3><button class="close-modal text-gray-400 hover:text-dopamine-sky text-2xl">&times;</button></div><div id="workCheckHistoryList" class="space-y-3 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+        <div id="mindHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-dopamine-purple"><div class="flex justify-between items-center border-b border-purple-100 pb-4 mb-4"><h3 class="text-lg font-bold text-dopamine-purple"><i class="fas fa-book-open text-dopamine-purple"></i> 往日日记与复盘</h3><button class="close-modal text-gray-400 hover:text-dopamine-purple text-2xl">&times;</button></div><div id="mindHistoryList" class="space-y-4 max-h-[50vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+        <div id="weightHistoryModal" class="modal-overlay"><div class="modal-content p-6 border-t-emerald-500"><div class="flex justify-between items-center border-b border-green-100 pb-4 mb-4"><h3 class="text-lg font-bold text-emerald-600"><i class="fas fa-chart-line text-emerald-500"></i> 体重趋势</h3><button class="close-modal text-gray-400 hover:text-emerald-500 text-2xl">&times;</button></div><div class="mb-5 h-48 w-full"><canvas id="weightChart"></canvas></div><h4 class="text-sm font-bold text-gray-500 mb-3">历史打卡</h4><div id="weightHistoryList" class="space-y-2 max-h-[25vh] overflow-y-auto pr-2 custom-scrollbar">加载中...</div></div></div>
+
+        <!-- 第一排：沉浸时光状态记录 (满宽展现) -->
+        <div class="rounded-3xl shadow-sky-glow p-6 md:p-8 border-t-4 border-dopamine-sky bg-gradient-to-br from-white via-sky-50/60 to-blue-50/40 transition-shadow hover-lift">
+            <div class="flex items-center justify-between border-b border-sky-100/60 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-sky-100 flex items-center justify-center"><i class="fas fa-clock text-dopamine-sky text-lg"></i></div>
+                    <h2 class="text-xl font-bold text-gray-800">沉浸时光 · 状态记录</h2>
+                    <span class="text-xs text-sky-500 font-medium hidden sm:inline ml-2">写下目标，规划你的每一天</span>
+                </div>
+                <button id="btnWorkCheckHistory" class="text-gray-500 hover:text-dopamine-sky transition text-sm flex items-center gap-1.5 bg-white border border-sky-100 px-3 py-1.5 rounded-full shadow-sm"><i class="fas fa-history"></i> 历史</button>
+            </div>
+
+            <!-- 三时段总计 -->
+            <div class="glass-panel rounded-2xl p-4 mb-6 flex flex-wrap items-center justify-around gap-4 text-sm font-medium border border-white shadow-sm">
+                <div class="flex items-center gap-2 text-gray-600"><div class="w-2.5 h-2.5 rounded-full bg-dopamine-orange"></div> 上午: <span id="morningAccum" class="text-gray-900 font-bold text-base">0</span> min</div>
+                <div class="w-px h-5 bg-sky-200 hidden sm:block"></div>
+                <div class="flex items-center gap-2 text-gray-600"><div class="w-2.5 h-2.5 rounded-full bg-dopamine-sky"></div> 下午: <span id="afternoonAccum" class="text-gray-900 font-bold text-base">0</span> min</div>
+                <div class="w-px h-5 bg-sky-200 hidden sm:block"></div>
+                <div class="flex items-center gap-2 text-gray-600"><div class="w-2.5 h-2.5 rounded-full bg-dopamine-purple"></div> 晚上: <span id="eveningAccum" class="text-gray-900 font-bold text-base">0</span> min</div>
+                <div class="w-px h-5 bg-sky-200 hidden sm:block"></div>
+                <div class="flex items-center gap-2 text-gray-700 bg-white/80 px-4 py-2 rounded-xl shadow-sm border border-blue-100"><i class="fas fa-flag-checkered text-dopamine-sky"></i> 今日总投入: <span id="totalWorkAccum" class="text-lg text-blue-600 font-bold">0</span> min</div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- 上午 -->
+                <div id="morningCard" class="bg-gradient-to-br from-orange-50/80 to-amber-50/50 rounded-2xl p-5 border border-orange-200 transition-all flex flex-col h-full shadow-sm relative overflow-hidden">
+                    <div class="absolute -right-2 -top-2 opacity-10 text-5xl"><i class="fas fa-sun text-dopamine-orange"></i></div>
+                    <div class="flex items-center justify-between mb-4 relative z-10">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-sun text-dopamine-orange"></i> 上午</h3>
+                        <span class="text-xs text-orange-600 bg-orange-100 px-2 py-0.5 rounded-md font-medium">06:00-12:00</span>
+                    </div>
+                    <div id="morningStartUI" class="flex flex-col gap-3 flex-1 justify-end relative z-10">
+                        <input type="text" id="morningInput" placeholder="准备做点什么？" class="w-full px-4 py-2.5 rounded-xl glass-input border border-orange-200 text-sm focus:border-dopamine-orange focus:ring-2 focus:ring-orange-100">
+                        <button onclick="startPeriod('morning')" class="w-full bg-gradient-to-r from-dopamine-orange to-orange-500 hover:from-orange-500 hover:to-orange-600 text-white py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2"><i class="fas fa-play"></i> 开始记录</button>
+                    </div>
+                    <div id="morningActiveUI" class="flex-col gap-3 flex-1 justify-end hidden relative z-10">
+                        <div class="bg-white/90 backdrop-blur p-3 rounded-xl text-sm text-gray-700 font-medium border border-orange-200 flex items-center gap-2 shadow-sm">
+                            <i class="fas fa-spinner fa-pulse text-dopamine-orange"></i>
+                            <span id="morningTaskName" class="truncate flex-1">...</span>
+                        </div>
+                        <button onclick="endPeriod('morning')" class="w-full bg-white hover:bg-orange-50 text-dopamine-orange border border-orange-200 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-stop"></i> 结束保存</button>
+                    </div>
+                    <div class="text-xs text-center mt-4 text-orange-600 font-medium bg-white/50 py-1.5 rounded-lg relative z-10" id="morningStatus">⏸️ 未在位</div>
+                </div>
+
+                <!-- 下午 -->
+                <div id="afternoonCard" class="bg-gradient-to-br from-sky-50/80 to-blue-50/50 rounded-2xl p-5 border border-sky-200 transition-all flex flex-col h-full shadow-sm relative overflow-hidden">
+                    <div class="absolute -right-2 -top-2 opacity-10 text-5xl"><i class="fas fa-cloud-sun text-dopamine-sky"></i></div>
+                    <div class="flex items-center justify-between mb-4 relative z-10">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-cloud-sun text-dopamine-sky"></i> 下午</h3>
+                        <span class="text-xs text-blue-600 bg-blue-100 px-2 py-0.5 rounded-md font-medium">13:00-18:00</span>
+                    </div>
+                    <div id="afternoonStartUI" class="flex flex-col gap-3 flex-1 justify-end relative z-10">
+                        <input type="text" id="afternoonInput" placeholder="这会儿主攻什么？" class="w-full px-4 py-2.5 rounded-xl glass-input border border-sky-200 text-sm focus:border-dopamine-sky focus:ring-2 focus:ring-sky-100">
+                        <button onclick="startPeriod('afternoon')" class="w-full bg-gradient-to-r from-dopamine-sky to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2"><i class="fas fa-play"></i> 开始记录</button>
+                    </div>
+                    <div id="afternoonActiveUI" class="flex-col gap-3 flex-1 justify-end hidden relative z-10">
+                        <div class="bg-white/90 backdrop-blur p-3 rounded-xl text-sm text-gray-700 font-medium border border-blue-200 flex items-center gap-2 shadow-sm">
+                            <i class="fas fa-spinner fa-pulse text-dopamine-sky"></i>
+                            <span id="afternoonTaskName" class="truncate flex-1">...</span>
+                        </div>
+                        <button onclick="endPeriod('afternoon')" class="w-full bg-white hover:bg-blue-50 text-dopamine-sky border border-sky-200 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-stop"></i> 结束保存</button>
+                    </div>
+                    <div class="text-xs text-center mt-4 text-blue-600 font-medium bg-white/50 py-1.5 rounded-lg relative z-10" id="afternoonStatus">⏸️ 未在位</div>
+                </div>
+
+                <!-- 晚上 -->
+                <div id="eveningCard" class="bg-gradient-to-br from-purple-50/80 to-pink-50/50 rounded-2xl p-5 border border-purple-200 transition-all flex flex-col h-full shadow-sm relative overflow-hidden">
+                    <div class="absolute -right-2 -top-2 opacity-10 text-5xl"><i class="fas fa-moon text-dopamine-purple"></i></div>
+                    <div class="flex items-center justify-between mb-4 relative z-10">
+                        <h3 class="font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-moon text-dopamine-purple"></i> 晚上</h3>
+                        <span class="text-xs text-purple-600 bg-purple-100 px-2 py-0.5 rounded-md font-medium">19:00-24:00</span>
+                    </div>
+                    <div id="eveningStartUI" class="flex flex-col gap-3 flex-1 justify-end relative z-10">
+                        <input type="text" id="eveningInput" placeholder="晚间的提升计划..." class="w-full px-4 py-2.5 rounded-xl glass-input border border-purple-200 text-sm focus:border-dopamine-purple focus:ring-2 focus:ring-purple-100">
+                        <button onclick="startPeriod('evening')" class="w-full bg-gradient-to-r from-dopamine-purple to-purple-500 hover:from-purple-500 hover:to-purple-600 text-white py-2.5 rounded-xl text-sm font-bold shadow-md transition flex items-center justify-center gap-2"><i class="fas fa-play"></i> 开始记录</button>
+                    </div>
+                    <div id="eveningActiveUI" class="flex-col gap-3 flex-1 justify-end hidden relative z-10">
+                        <div class="bg-white/90 backdrop-blur p-3 rounded-xl text-sm text-gray-700 font-medium border border-purple-200 flex items-center gap-2 shadow-sm">
+                            <i class="fas fa-spinner fa-pulse text-dopamine-purple"></i>
+                            <span id="eveningTaskName" class="truncate flex-1">...</span>
+                        </div>
+                        <button onclick="endPeriod('evening')" class="w-full bg-white hover:bg-purple-50 text-dopamine-purple border border-purple-200 py-2.5 rounded-xl text-sm font-bold shadow-sm transition flex items-center justify-center gap-2"><i class="fas fa-stop"></i> 结束保存</button>
+                    </div>
+                    <div class="text-xs text-center mt-4 text-purple-600 font-medium bg-white/50 py-1.5 rounded-lg relative z-10" id="eveningStatus">⏸️ 未在位</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第二排：任务台与健康舱 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- 模块2：任务台 -->
+            <div class="rounded-3xl shadow-pink-glow hover-lift p-6 md:p-8 border-t-4 border-dopamine-pink bg-gradient-to-br from-white via-pink-50/50 to-rose-50/40 flex flex-col">
+                <div class="flex items-center justify-between border-b border-pink-100/60 pb-4 mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-pink-100 flex items-center justify-center"><i class="fas fa-list-check text-dopamine-pink text-lg"></i></div>
+                        <h2 class="text-xl font-bold text-gray-800">任务与目标</h2>
+                    </div>
+                    <button id="btnTaskHistory" class="text-gray-500 hover:text-dopamine-pink transition text-sm flex items-center gap-1.5 bg-white border border-pink-100 px-3 py-1.5 rounded-full shadow-sm"><i class="fas fa-history"></i> 历史</button>
+                </div>
+                
+                <div class="flex flex-col gap-3 mb-6">
+                    <div class="flex gap-2">
+                        <select id="taskCategory" class="glass-input border border-pink-200 rounded-xl px-3 py-3 text-sm text-gray-700 font-medium w-1/3 outline-none focus:border-dopamine-pink focus:ring-2 focus:ring-pink-100 shadow-sm">
+                            <option value="📚 学习/工作">📚 学习/工作</option>
+                            <option value="🎨 爱好/技能">🎨 爱好/技能</option>
+                            <option value="☕ 日常/生活">☕ 日常/生活</option>
+                            <option value="✨ 自我提升">✨ 自我提升</option>
+                        </select>
+                        <input id="taskInput" type="text" placeholder="添加你的新计划" class="flex-1 px-4 py-3 rounded-xl glass-input border border-pink-200 text-sm outline-none focus:border-dopamine-pink focus:ring-2 focus:ring-pink-100 shadow-sm">
+                    </div>
+                    <button onclick="addTask()" class="w-full bg-gradient-to-r from-dopamine-pink to-rose-400 hover:from-rose-400 hover:to-rose-500 text-white py-3 rounded-xl font-bold transition flex items-center justify-center gap-2 shadow-md">
+                        <i class="fas fa-plus"></i> 创建任务
+                    </button>
+                </div>
+                
+                <div class="flex-1 max-h-[320px] overflow-y-auto pr-2 custom-scrollbar">
+                    <ul id="taskList" class="space-y-3"></ul>
+                    <div id="emptyTaskHint" class="text-center text-pink-300/80 text-sm py-12 hidden flex flex-col items-center">
+                        <div class="w-16 h-16 bg-white/50 rounded-full flex items-center justify-center mb-3 text-3xl shadow-sm"><i class="fas fa-inbox text-pink-200"></i></div>
+                        <span>列表空空如也，来点挑战吧！</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 模块3：身心滋养舱 -->
+            <div class="rounded-3xl shadow-mint-glow hover-lift p-6 md:p-8 border-t-4 border-dopamine-mint bg-gradient-to-br from-white via-green-50/50 to-emerald-50/40 flex flex-col">
+                <div class="flex items-center justify-between border-b border-green-100/60 pb-4 mb-6">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-green-100 flex items-center justify-center"><i class="fas fa-leaf text-dopamine-mint text-lg"></i></div>
+                        <h2 class="text-xl font-bold text-gray-800">身心滋养</h2>
+                    </div>
+                </div>
+                
+                <div class="space-y-6 flex-1">
+                    <!-- 习惯打卡 -->
+                    <div>
+                        <h3 class="text-sm font-bold text-emerald-700 mb-3 flex items-center gap-1.5"><i class="fas fa-seedling text-dopamine-mint"></i> 每日微习惯</h3>
+                        <div class="flex flex-wrap gap-2.5" id="healthHabitsBox">
+                            <!-- JS动态渲染 -->
+                        </div>
+                    </div>
+                    
+                    <!-- 体重监控 -->
+                    <div>
+                        <div class="flex items-center justify-between glass-panel p-4 rounded-2xl border border-green-100 shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <i class="fas fa-weight-scale text-emerald-500"></i>
+                                <span class="text-sm font-bold text-gray-700">体重记录</span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <button onclick="openWeightHistory()" class="text-gray-400 hover:text-dopamine-mint transition bg-white p-1.5 rounded-lg border border-gray-100 shadow-sm" title="趋势图"><i class="fas fa-chart-line"></i></button>
+                                <input type="number" step="0.1" id="weightInput" placeholder="0.0" class="w-16 px-2 py-1.5 border-b-2 border-emerald-300 outline-none text-center text-emerald-700 font-black bg-white/50 focus:border-dopamine-mint transition rounded-t-md">
+                                <span class="text-xs text-gray-400">kg</span>
+                                <button onclick="saveWeight()" class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white px-3.5 py-2 rounded-lg font-bold shadow-sm transition">保存</button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 饮食日记 -->
+                    <div class="flex-1 flex flex-col">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-emerald-700 flex items-center gap-1.5"><i class="fas fa-utensils text-dopamine-mint"></i> 饮食随记</h3>
+                            <button id="btnFoodHistory" class="text-xs text-gray-500 hover:text-emerald-600 bg-white px-2 py-1 rounded-md border border-gray-100 shadow-sm flex items-center gap-1"><i class="fas fa-list"></i> 历史</button>
+                        </div>
+                        <div class="flex gap-2 mb-4">
+                            <input id="foodInput" type="text" placeholder="今天吃了什么健康美食？" class="flex-1 px-4 py-2.5 rounded-xl glass-input border border-green-200 outline-none focus:border-dopamine-mint focus:ring-2 focus:ring-green-100 text-sm shadow-sm">
+                            <button onclick="addFood()" class="bg-white border border-green-200 text-emerald-600 hover:bg-green-50 hover:border-emerald-300 px-4 py-2.5 rounded-xl transition shadow-sm font-bold"><i class="fas fa-pen"></i></button>
+                        </div>
+                        <div class="flex-1 max-h-[120px] overflow-y-auto pr-1 custom-scrollbar">
+                            <ul id="foodList" class="space-y-2.5 text-sm"></ul>
+                            <div id="emptyFoodHint" class="text-center text-green-400/60 text-xs py-5 hidden">尚未记录饮食。</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 第三排：日记与复盘 -->
+        <div class="rounded-3xl shadow-purple-glow hover-lift p-6 md:p-8 border-t-4 border-dopamine-purple bg-gradient-to-br from-white via-purple-50/50 to-fuchsia-50/40 transition-shadow">
+            <div class="flex items-center justify-between border-b border-purple-100/60 pb-4 mb-6">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center"><i class="fas fa-moon text-dopamine-purple text-lg"></i></div>
+                    <h2 class="text-xl font-bold text-gray-800">晚间沉淀 · 专属日记本</h2>
+                    <span class="text-xs bg-white text-dopamine-purple px-3 py-1 rounded-full shadow-sm border border-purple-100 font-medium ml-2 hidden sm:inline">清空大脑，安然入睡</span>
+                </div>
+                <button id="btnMindHistory" class="text-gray-500 hover:text-dopamine-purple transition text-sm flex items-center gap-1.5 bg-white border border-purple-100 px-3 py-1.5 rounded-full shadow-sm"><i class="fas fa-history"></i> 往日</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <label class="block text-sm font-bold text-purple-800/80 mb-3 flex items-center gap-2"><i class="fas fa-pen-nib text-purple-400"></i> 碎碎念 / 心情</label>
+                    <textarea id="diaryThoughts" rows="4" class="w-full p-4 rounded-2xl glass-input border border-purple-200 outline-none focus:border-dopamine-purple focus:ring-2 focus:ring-purple-100 text-sm resize-none leading-relaxed shadow-inner placeholder-purple-300/70" placeholder="今天有什么想抒发的？清空思绪..."></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-purple-800/80 mb-3 flex items-center gap-2"><i class="fas fa-lightbulb text-amber-400"></i> 收获 / 复盘</label>
+                    <textarea id="diaryLearnings" rows="4" class="w-full p-4 rounded-2xl glass-input border border-purple-200 outline-none focus:border-dopamine-purple focus:ring-2 focus:ring-purple-100 text-sm resize-none leading-relaxed shadow-inner placeholder-purple-300/70" placeholder="今天学到了什么？明天最重要的事？"></textarea>
+                </div>
+            </div>
+            
+            <div class="flex justify-end mt-5 gap-3 items-center">
+                <span id="diarySaveHint" class="text-sm text-dopamine-mint hidden items-center bg-green-50 px-4 py-2 rounded-xl border border-green-100 font-bold shadow-sm"><i class="fas fa-check-circle mr-1"></i>已妥善保存，晚安！</span>
+                <button onclick="clearDiaryUI()" class="text-gray-500 hover:text-purple-600 px-5 py-2.5 rounded-xl text-sm transition font-bold bg-white border border-gray-200 shadow-sm">清空</button>
+                <button onclick="saveDiary()" class="bg-gradient-to-r from-dopamine-purple to-purple-500 hover:from-purple-500 hover:to-purple-600 text-white px-8 py-2.5 rounded-xl font-bold transition shadow-md flex items-center gap-2"><i class="fas fa-lock"></i> 封存今日日记</button>
+            </div>
+        </div>
+
+        <!-- 第四排：数据看板与日历 -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="md:col-span-1 rounded-3xl shadow-yellow-glow p-6 md:p-8 border-t-4 border-dopamine-yellow bg-gradient-to-br from-white via-yellow-50/50 to-amber-50/40 flex flex-col justify-center relative overflow-hidden hover-lift">
+                <div class="absolute -right-4 -bottom-4 text-amber-200/30" style="font-size: 8rem;"><i class="fas fa-chart-pie"></i></div>
+                <h3 class="text-lg font-bold text-amber-800 mb-6 flex items-center gap-2 border-b border-amber-100/60 pb-4 relative z-10"><div class="p-1.5 bg-amber-100 rounded-lg"><i class="fas fa-chart-bar text-dopamine-yellow"></i></div> 数据看板 <span class="text-xs font-medium text-amber-600/70 ml-1">(本周)</span></h3>
+                <div class="space-y-4 relative z-10">
+                    <div class="flex justify-between items-center glass-panel p-4 rounded-2xl border border-amber-100 shadow-sm">
+                        <span class="text-sm font-bold text-gray-700 flex items-center gap-2"><i class="fas fa-check text-dopamine-mint"></i> 完成任务</span>
+                        <span id="weekTasks" class="font-black text-2xl text-gray-800">0</span>
+                    </div>
+                    <div class="flex justify-between items-center glass-panel p-4 rounded-2xl border border-amber-100 shadow-sm">
+                        <span class="text-sm font-bold text-gray-700 flex items-center gap-2"><i class="fas fa-stopwatch text-dopamine-sky"></i> 记录时长</span>
+                        <span class="font-black text-2xl text-dopamine-sky"><span id="weekFocus">0</span><span class="text-sm ml-1 text-blue-400">m</span></span>
+                    </div>
+                    <div class="flex justify-between items-center glass-panel p-4 rounded-2xl border border-amber-100 shadow-sm">
+                        <span class="text-sm font-bold text-gray-700 flex items-center gap-2"><i class="fas fa-calendar-check text-dopamine-orange"></i> 活跃天数</span>
+                        <span class="font-black text-2xl text-dopamine-orange"><span id="weekCheckDays">0</span><span class="text-sm ml-1 text-orange-400">d</span></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="md:col-span-2 rounded-3xl shadow-sky-glow p-1.5 border-t-4 border-dopamine-sky relative overflow-hidden transition-shadow hover-lift bg-blue-50">
+                <div class="absolute top-0 -left-4 w-72 h-72 bg-purple-300 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob"></div>
+                <div class="absolute top-0 -right-4 w-72 h-72 bg-yellow-300 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob animation-delay-2000"></div>
+                <div class="absolute -bottom-8 left-20 w-72 h-72 bg-pink-300 rounded-full mix-blend-multiply filter blur-3xl opacity-50 animate-blob animation-delay-4000"></div>
+                
+                <div class="bg-white/40 backdrop-blur-xl rounded-[1.5rem] p-6 md:p-8 border border-white/60 shadow-sm relative z-10 h-full w-full">
+                    <div class="flex flex-wrap items-center justify-between mb-6 border-b border-white/50 pb-4">
+                        <h3 class="text-lg font-bold text-gray-800 flex items-center gap-2">
+                            <div class="p-1.5 bg-white/80 rounded-lg shadow-sm"><i class="fas fa-calendar-alt text-dopamine-sky"></i></div> 
+                            坚持日历
+                        </h3>
+                        <div class="flex gap-1 items-center bg-white/50 p-1.5 rounded-xl border border-white/60 shadow-sm backdrop-blur-md">
+                            <button id="prevMonthBtn" class="text-gray-600 hover:text-dopamine-sky hover:bg-white/80 px-3 py-1.5 rounded-lg transition shadow-sm border border-transparent"><i class="fas fa-chevron-left"></i></button>
+                            <span id="calendarYearMonth" class="text-sm font-bold text-gray-800 w-24 text-center"></span>
+                            <button id="nextMonthBtn" class="text-gray-600 hover:text-dopamine-sky hover:bg-white/80 px-3 py-1.5 rounded-lg transition shadow-sm border border-transparent"><i class="fas fa-chevron-right"></i></button>
+                        </div>
+                    </div>
+                    <div id="calendarContainer" class="w-full text-sm"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底层数据管理区 -->
+        <div class="flex flex-wrap justify-center items-center gap-6 pt-8 pb-10">
+            <span class="text-xs text-gray-500 font-medium flex items-center gap-1.5 bg-white px-4 py-2 rounded-full shadow-sm border border-gray-100"><i class="fas fa-shield-alt text-dopamine-mint"></i> 本地数据存储</span>
+            <span class="text-gray-300 hidden sm:block">|</span>
+            <button onclick="exportData()" class="text-sm text-gray-600 hover:text-dopamine-orange transition font-bold flex items-center gap-2 bg-white px-5 py-2 rounded-full shadow-sm border border-gray-100 hover:border-orange-200"><i class="fas fa-file-export text-orange-400"></i> 导出备份</button>
+            <label class="text-sm text-gray-600 hover:text-dopamine-sky transition cursor-pointer font-bold flex items-center gap-2 bg-white px-5 py-2 rounded-full shadow-sm border border-gray-100 hover:border-blue-200">
+                <i class="fas fa-file-import text-blue-400"></i> 导入数据
+                <input type="file" id="importFile" accept=".json" class="hidden" onchange="importData(event)">
+            </label>
+        </div>
+    </div>
+
+<script>
+// ==================== 自定义 Toast 和 Confirm UI ====================
+function showToast(msg, type = 'info') {
+    let toast = document.getElementById('custom-toast');
+    if (!toast) {
+        toast = document.createElement('div');
+        toast.id = 'custom-toast';
+        document.body.appendChild(toast);
+    }
+    const bg = type === 'error' ? 'bg-red-500' : 'bg-gray-800';
+    toast.className = `fixed top-10 left-1/2 transform -translate-x-1/2 px-6 py-3.5 rounded-2xl shadow-xl z-[9999] transition-all duration-300 text-sm font-medium text-white flex items-center gap-3 ${bg}`;
+    toast.innerHTML = type === 'error' ? `<i class="fas fa-exclamation-circle text-lg"></i> ${msg}` : `<i class="fas fa-check-circle text-green-400 text-lg"></i> ${msg}`;
+    
+    requestAnimationFrame(() => { toast.style.opacity = '1'; toast.style.transform = 'translate(-50%, 0)'; });
+    setTimeout(() => { toast.style.opacity = '0'; toast.style.transform = 'translate(-50%, -20px)'; }, 3000);
+}
+
+function showConfirm(msg, callback) {
+    const overlay = document.createElement('div');
+    overlay.className = 'fixed inset-0 bg-slate-900/30 backdrop-blur-sm flex justify-center items-center z-[9999] transition-opacity opacity-0';
+    overlay.innerHTML = `
+        <div class="bg-white p-7 rounded-[2rem] shadow-2xl max-w-sm w-[90%] transform scale-95 transition-transform duration-200">
+            <div class="flex items-start gap-4 mb-6 text-gray-800">
+                <div class="mt-1 w-10 h-10 rounded-full bg-orange-50 flex items-center justify-center shrink-0"><i class="fas fa-question text-dopamine-orange"></i></div>
+                <h3 class="text-base font-bold leading-relaxed pt-1">${msg}</h3>
+            </div>
+            <div class="flex justify-end gap-3">
+                <button class="px-5 py-2.5 bg-gray-50 hover:bg-gray-100 text-gray-600 rounded-xl text-sm font-medium transition" id="cancelConfirmBtn">取消</button>
+                <button class="px-5 py-2.5 bg-gray-800 hover:bg-gray-900 text-white rounded-xl text-sm font-bold shadow-sm transition" id="doConfirmBtn">确定执行</button>
+            </div>
+        </div>
+    `;
+    document.body.appendChild(overlay);
+    requestAnimationFrame(() => { overlay.classList.remove('opacity-0'); overlay.querySelector('div').classList.replace('scale-95', 'scale-100'); });
+    
+    const close = () => {
+        overlay.classList.add('opacity-0'); overlay.querySelector('div').classList.replace('scale-100', 'scale-95');
+        setTimeout(() => document.body.removeChild(overlay), 200);
+    };
+    
+    document.getElementById('cancelConfirmBtn').onclick = close;
+    document.getElementById('doConfirmBtn').onclick = () => { close(); callback(); };
+}
+
+// ==================== 数据结构 ====================
+const STORAGE_KEY = "better_me_focus_v3";
+
+let appData = {
+    tasks: [], workRecords: {}, foods: [],
+    healthRecords: {}, moodHistory: {}, journalRecords: {}, weightLog: {}
+};
+
+let currentCalendarYear = new Date().getFullYear();
+let currentCalendarMonth = new Date().getMonth();
+
+const healthHabitList = [
+    {id:'water', icon:'💧', name:'喝水1500ml'}, 
+    {id:'sleep', icon:'🌛', name:'早睡早起'}, 
+    {id:'posture', icon:'🧘‍♀️', name:'体态拉伸'}, 
+    {id:'workout', icon:'🏊', name:'运动/健身'}
+];
+
+const categoryMap = {
+    '📚 学习/工作': { bg: 'bg-blue-100/80', text: 'text-blue-700', border: 'border-blue-200' },
+    '🎨 爱好/技能': { bg: 'bg-purple-100/80', text: 'text-purple-700', border: 'border-purple-200' },
+    '☕ 日常/生活': { bg: 'bg-green-100/80', text: 'text-green-700', border: 'border-green-200' },
+    '✨ 自我提升': { bg: 'bg-orange-100/80', text: 'text-orange-700', border: 'border-orange-200' }
+};
+
+function getTodayStr() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+function getNowDateTime() { const now = new Date(); return `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`; }
+function escapeHtml(str) { return str ? str.replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])) : ''; }
+function saveData() { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
+function loadData() {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) { try { appData = JSON.parse(stored); } catch(e) { initDefault(); } } else { initDefault(); }
+    appData.workRecords = appData.workRecords || {};
+    appData.journalRecords = appData.journalRecords || {};
+    appData.healthRecords = appData.healthRecords || {};
+    appData.tasks = appData.tasks || [];
+    appData.foods = appData.foods || [];
+    appData.moodHistory = appData.moodHistory || {};
+    appData.weightLog = appData.weightLog || {};
+    saveData();
+}
+function initDefault() { appData = { tasks: [], workRecords: {}, foods: [], healthRecords: {}, moodHistory: {}, journalRecords: {}, weightLog: {} }; }
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+document.querySelectorAll('.close-modal').forEach(btn => btn.onclick = () => { document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('active')); });
+document.querySelectorAll('.modal-overlay').forEach(modal => { modal.addEventListener('click', e => { if (e.target === modal) modal.classList.remove('active'); }); });
+
+// Bind history buttons to open modals safely using IDs
+document.getElementById('btnMoodHistory').addEventListener('click', () => { renderMoodHistory(); openModal('moodHistoryModal'); });
+document.getElementById('btnWorkCheckHistory').addEventListener('click', () => { renderWorkHistory(); openModal('workCheckHistoryModal'); });
+document.getElementById('btnTaskHistory').addEventListener('click', () => { renderTaskHistory(); openModal('taskHistoryModal'); });
+document.getElementById('btnFoodHistory').addEventListener('click', () => { renderFoodHistory(); openModal('foodHistoryModal'); });
+document.getElementById('btnMindHistory').addEventListener('click', () => { renderMindHistory(); openModal('mindHistoryModal'); });
+
+// ==================== 时段记录 ====================
+window.startPeriod = function(period) {
+    const inputEl = document.getElementById(`${period}Input`);
+    const taskName = inputEl.value.trim() || "未命名记录";
+    const today = getTodayStr();
+    
+    if (!appData.workRecords[today]) appData.workRecords[today] = { morning: [], afternoon: [], evening: [] };
+    const periods = appData.workRecords[today][period];
+    
+    if (periods.find(s => s.end === null)) { showToast("该时段已有进行中的记录！", "error"); return; }
+    
+    periods.push({ start: Date.now(), end: null, taskName: taskName });
+    inputEl.value = ""; 
+    saveData(); renderWorkCheckDisplay(); updateStatistics(); renderCalendar();
+    showToast("状态记录已开始，专注当下吧！");
+};
+
+window.endPeriod = function(period) {
+    const today = getTodayStr();
+    const periods = appData.workRecords[today][period];
+    const idx = periods.findIndex(s => s.end === null);
+    
+    if (idx === -1) { showToast("当前没有进行中的记录！", "error"); return; }
+    
+    periods[idx].end = Date.now();
+    periods[idx].duration = Math.floor((periods[idx].end - periods[idx].start) / 60000);
+    
+    saveData(); renderWorkCheckDisplay(); updateStatistics(); renderCalendar();
+    showToast(`记录结束，本次计入 ${periods[idx].duration} 分钟`);
+};
+
+function computePeriodTotal(segs) { return (segs||[]).reduce((total, s) => total + (s.end !== null ? (s.duration||0) : Math.floor((Date.now() - s.start)/60000)), 0); }
+
+function renderWorkCheckDisplay() {
+    const today = getTodayStr();
+    const records = appData.workRecords[today] || { morning: [], afternoon: [], evening: [] };
+    let grandTotal = 0;
+
+    ['morning', 'afternoon', 'evening'].forEach(p => {
+        const segs = records[p] || [];
+        const active = segs.find(s => s.end === null);
+        const startUI = document.getElementById(`${p}StartUI`);
+        const activeUI = document.getElementById(`${p}ActiveUI`);
+        const taskNameEl = document.getElementById(`${p}TaskName`);
+        const statEl = document.getElementById(`${p}Status`);
+        const cardEl = document.getElementById(`${p}Card`);
+
+        if (active) {
+            startUI.classList.add('hidden');
+            activeUI.classList.remove('hidden');
+            activeUI.classList.add('flex');
+            taskNameEl.innerText = `${escapeHtml(active.taskName)}`;
+            statEl.innerHTML = `<span class="text-green-600 font-bold"><i class="fas fa-circle-notch fa-spin"></i> 正在记录 (${Math.floor((Date.now()-active.start)/60000)}m)</span>`;
+            cardEl.classList.add('ring-2', 'ring-offset-2', p==='morning'?'ring-orange-400':p==='afternoon'?'ring-blue-400':'ring-pink-400');
+        } else {
+            startUI.classList.remove('hidden');
+            activeUI.classList.add('hidden');
+            activeUI.classList.remove('flex');
+            const count = segs.filter(s=>s.end!==null).length;
+            statEl.innerHTML = count > 0 ? `<i class="fas fa-check text-green-500"></i> 今日已完成 ${count} 段` : `⏸️ 未开始`;
+            cardEl.classList.remove('ring-2', 'ring-offset-2', 'ring-orange-400', 'ring-blue-400', 'ring-pink-400');
+        }
+        
+        const mins = computePeriodTotal(segs);
+        if(document.getElementById(`${p}Accum`)) document.getElementById(`${p}Accum`).innerText = mins;
+        grandTotal += mins;
+    });
+    if(document.getElementById("totalWorkAccum")) document.getElementById("totalWorkAccum").innerText = grandTotal;
+}
+
+function renderWorkHistory() {
+    const container = document.getElementById("workCheckHistoryList");
+    const entries = Object.entries(appData.workRecords).sort((a,b) => b[0].localeCompare(a[0]));
+    if (entries.length === 0) { container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无记录</div>'; return; }
+    
+    let html = '';
+    entries.forEach(([date, day]) => {
+        let dayTotal = 0;
+        let dayHtml = `<div class="bg-blue-50/50 p-5 rounded-2xl border border-blue-100 mb-4"><div class="font-bold text-blue-800 border-b border-blue-200/50 pb-3 mb-3 flex items-center gap-2"><i class="fas fa-calendar-day text-blue-400"></i> ${date}</div>`;
+        ['morning','afternoon','evening'].forEach(period => {
+            const segs = day[period] || [];
+            if (segs.length === 0) return;
+            const periodName = {morning:'🌅 上午',afternoon:'☕ 下午',evening:'🌙 晚上'}[period];
+            
+            segs.forEach(seg => {
+                if(seg.end === null) return;
+                dayTotal += (seg.duration || 0);
+                dayHtml += `<div class="mt-2.5 text-sm font-medium text-gray-700 flex justify-between items-center bg-white p-3 rounded-xl border border-blue-50 shadow-sm">
+                    <span class="flex items-center gap-2"><span class="text-xs text-blue-600 bg-blue-100 px-2 py-0.5 rounded-md font-bold">${periodName}</span> ${escapeHtml(seg.taskName || '未命名')}</span>
+                    <span class="text-blue-600 font-bold">${seg.duration || 0} min</span>
+                </div>`;
+            });
+        });
+        dayHtml += `<div class="mt-4 text-sm font-bold text-blue-800 bg-white py-2 px-4 rounded-xl border border-blue-100 flex justify-between shadow-sm"><span>总投入</span><span>${dayTotal} 分钟</span></div></div>`;
+        if(dayTotal > 0) html += dayHtml;
+    });
+    container.innerHTML = html || '<div class="text-center text-gray-400 py-8">暂无已结束的有效记录</div>';
+}
+
+// ==================== 任务管理 ====================
+window.addTask = function() {
+    const input = document.getElementById("taskInput");
+    const catSelect = document.getElementById("taskCategory");
+    const name = input.value.trim();
+    if (!name) { showToast("请输入计划内容哦~", "error"); return; }
+    appData.tasks.push({ id: Date.now(), name: name, category: catSelect.value, status: "未开始", completedAt: null });
+    saveData(); input.value = ""; renderTasks(); updateStatistics(); renderCalendar();
+};
+window.toggleTask = function(id) {
+    const task = appData.tasks.find(t => t.id === id);
+    if (!task) return;
+    task.status = task.status === "已完成" ? "未开始" : "已完成";
+    task.completedAt = task.status === "已完成" ? Date.now() : null;
+    saveData(); renderTasks(); updateStatistics(); renderCalendar();
+};
+window.deleteTask = function(id) { appData.tasks = appData.tasks.filter(t => t.id !== id); saveData(); renderTasks(); updateStatistics(); };
+function renderTasks() {
+    const container = document.getElementById("taskList");
+    const emptyHint = document.getElementById("emptyTaskHint");
+
+    if (appData.tasks.length === 0) { container.innerHTML = ""; emptyHint.classList.remove("hidden"); emptyHint.classList.add("flex"); return; }
+    emptyHint.classList.add("hidden"); emptyHint.classList.remove("flex");
+    container.innerHTML = "";
+
+    const sorted = [...appData.tasks].sort((a, b) => (a.status === "已完成" ? 1 : 0) - (b.status === "已完成" ? 1 : 0));
+
+    sorted.forEach(task => {
+        const isDone = task.status === "已完成";
+        const catStyle = categoryMap[task.category] || categoryMap['☕ 日常/生活'];
+        
+        const li = document.createElement("li");
+        li.className = `flex justify-between items-center p-4 rounded-2xl border transition-all ${isDone ? 'border-gray-100 bg-gray-50/70 opacity-60' : 'border-pink-100 bg-white shadow-sm hover:shadow-md hover:border-pink-300'}`;
+        li.innerHTML = `
+            <div class="flex items-center gap-3.5 flex-1 min-w-0">
+                <button onclick="toggleTask(${task.id})" class="text-2xl focus:outline-none shrink-0 transition-transform hover:scale-110">
+                    ${isDone ? '<i class="fas fa-check-circle text-gray-300"></i>' : '<i class="far fa-circle text-gray-200"></i>'}
+                </button>
+                <div class="flex flex-col min-w-0">
+                    <span class="text-sm font-medium truncate ${isDone ? 'task-completed-text' : 'text-gray-700'}">${escapeHtml(task.name)}</span>
+                    <span class="text-[10px] mt-1.5 px-2 py-0.5 rounded border w-max font-medium ${isDone ? 'bg-transparent text-gray-400 border-gray-200' : `${catStyle.bg} ${catStyle.text} ${catStyle.border}`}">${task.category.split(' ')[1]}</span>
+                </div>
+            </div>
+            <button onclick="deleteTask(${task.id})" title="删除" class="text-gray-300 hover:text-red-500 transition shrink-0 p-2 opacity-0 group-hover:opacity-100 ${isDone?'opacity-100':''}"><i class="fas fa-trash-alt"></i></button>
+        `;
+        li.classList.add('group');
+        container.appendChild(li);
+    });
+}
+function renderTaskHistory() {
+    const container = document.getElementById("taskHistoryList");
+    const completed = appData.tasks.filter(t => t.status === "已完成").sort((a,b) => (b.completedAt||0) - (a.completedAt||0));
+    if (completed.length === 0) { container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无归档任务</div>'; return; }
+    
+    let html = '';
+    completed.forEach(t => {
+        const d = t.completedAt ? new Date(t.completedAt).toLocaleString() : '未知';
+        const catStyle = categoryMap[t.category] || categoryMap['☕ 日常/生活'];
+        html += `<div class="bg-surface-50 p-4 rounded-xl border border-gray-100 mb-3 flex justify-between items-center"><div class="flex flex-col"><span class="text-sm font-medium text-gray-500 line-through">✅ ${escapeHtml(t.name)}</span><span class="text-[10px] font-medium text-gray-400 mt-1">${t.category}</span></div><span class="text-xs text-gray-400">${d.split(' ')[0]}</span></div>`;
+    });
+    container.innerHTML = html;
+}
+
+// ==================== 健康打卡与饮食 ====================
+function renderHealth() {
+    const today = getTodayStr();
+    if (!appData.healthRecords[today]) appData.healthRecords[today] = [];
+    const checks = appData.healthRecords[today];
+    
+    let html = '';
+    healthHabitList.forEach(h => {
+        const isChecked = checks.includes(h.id);
+        html += `<button onclick="toggleHabit('${h.id}')" class="px-4 py-2.5 rounded-xl text-sm font-medium border transition-all flex items-center gap-2 ${isChecked?'bg-gray-800 text-white border-gray-800 shadow-sm':'bg-surface-50 text-gray-600 border-gray-100 hover:border-gray-300 hover:bg-white'}">
+            <span class="text-base">${h.icon}</span> ${h.name}
+        </button>`;
+    });
+    document.getElementById("healthHabitsBox").innerHTML = html;
+    document.getElementById("weightInput").value = appData.weightLog[today] || '';
+}
+window.toggleHabit = function(id) {
+    const today = getTodayStr();
+    const idx = appData.healthRecords[today].indexOf(id);
+    if(idx > -1) appData.healthRecords[today].splice(idx,1); else appData.healthRecords[today].push(id);
+    saveData(); renderHealth();
+};
+window.saveWeight = function() {
+    const w = document.getElementById("weightInput").value;
+    if(w) { appData.weightLog[getTodayStr()] = w; saveData(); showToast("体重已保存"); }
+};
+
+let weightChartInstance = null;
+window.openWeightHistory = function() {
+    openModal('weightHistoryModal');
+    const container = document.getElementById("weightHistoryList");
+    const entries = Object.entries(appData.weightLog).sort((a,b) => a[0].localeCompare(b[0])); 
+    
+    if (entries.length === 0) {
+        container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无记录</div>';
+        if (weightChartInstance) weightChartInstance.destroy();
+        return;
+    }
+
+    let html = '';
+    [...entries].reverse().forEach(([date, weight]) => {
+        html += `<div class="flex justify-between items-center bg-surface-50 px-4 py-3 rounded-xl border border-gray-100 mb-2"><span class="text-gray-500 font-medium text-sm">${date}</span><span class="text-gray-800 font-bold">${weight} <span class="text-xs font-normal text-gray-400">kg</span></span></div>`;
+    });
+    container.innerHTML = html;
+
+    const chartData = entries.slice(-14);
+    const labels = chartData.map(e => e[0].substring(5)); 
+    const data = chartData.map(e => parseFloat(e[1]));
+
+    const ctx = document.getElementById('weightChart').getContext('2d');
+    if (weightChartInstance) weightChartInstance.destroy();
+    
+    weightChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: labels,
+            datasets: [{ label: '体重 (kg)', data: data, borderColor: '#9CA3AF', backgroundColor: 'rgba(156, 163, 175, 0.1)', borderWidth: 2, pointBackgroundColor: '#FFFFFF', pointBorderColor: '#9CA3AF', pointBorderWidth: 2, pointRadius: 4, fill: true, tension: 0.3 }]
+        },
+        options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { legend: { display: false }, tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 10, cornerRadius: 8, displayColors: false } },
+            scales: { x: { grid: { display: false }, ticks: { font: { size: 10 }, color: '#9CA3AF' } }, y: { grid: { color: '#F3F4F6' }, ticks: { font: { size: 10 }, color: '#9CA3AF' }, suggestedMin: Math.min(...data) - 1, suggestedMax: Math.max(...data) + 1 } }
+        }
+    });
+};
+
+window.addFood = function() {
+    const val = document.getElementById("foodInput").value.trim();
+    if(!val) return;
+    appData.foods.push({ text: val, fullDateTime: getNowDateTime(), dateStr: getTodayStr() });
+    saveData(); document.getElementById("foodInput").value = ""; renderFoods();
+};
+window.deleteFood = function(idx) { appData.foods.splice(idx,1); saveData(); renderFoods(); };
+function renderFoods() {
+    const list = document.getElementById("foodList");
+    const hint = document.getElementById("emptyFoodHint");
+    const todayFoods = appData.foods.map((f,i)=>({...f, i})).filter(f => f.dateStr === getTodayStr());
+    
+    if (todayFoods.length === 0) { list.innerHTML = ""; hint.classList.remove("hidden"); return; }
+    hint.classList.add("hidden"); list.innerHTML = "";
+    todayFoods.forEach(f => {
+        list.innerHTML += `<li class="flex justify-between items-center bg-surface-50 p-3.5 rounded-xl border border-gray-100 group">
+            <span class="text-gray-700 text-sm font-medium">🥗 ${escapeHtml(f.text)}</span>
+            <button onclick="deleteFood(${f.i})" class="text-gray-300 hover:text-red-400 transition px-2 opacity-0 group-hover:opacity-100"><i class="fas fa-times"></i></button>
+        </li>`;
+    });
+}
+function renderFoodHistory() {
+    const container = document.getElementById("foodHistoryList");
+    if (appData.foods.length === 0) { container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无饮食记录</div>'; return; }
+    let html = '', curDate = '';
+    [...appData.foods].reverse().forEach(f => {
+        if(f.dateStr !== curDate) { curDate = f.dateStr; html += `<div class="font-bold text-gray-800 mt-5 mb-3 border-b border-gray-100 pb-1"><i class="fas fa-calendar-day text-gray-400 mr-2"></i>${curDate}</div>`; }
+        html += `<div class="bg-surface-50 p-3.5 rounded-xl border border-gray-50 mb-2 flex justify-between items-center"><span class="text-gray-600 text-sm font-medium">🥗 ${escapeHtml(f.text)}</span> <span class="text-xs text-gray-400">${f.fullDateTime.split(' ')[1]}</span></div>`;
+    });
+    container.innerHTML = html;
+}
+
+// ==================== 心情模块 ====================
+function setMood(mood) {
+    const today = getTodayStr();
+    appData.moodHistory[today] = { mood: mood, time: getNowDateTime() };
+    saveData(); updateMoodUI();
+}
+function updateMoodUI() {
+    const today = getTodayStr();
+    const todayMood = appData.moodHistory[today];
+    document.querySelectorAll('.mood-emoji').forEach(el => el.classList.remove('mood-active'));
+    if (todayMood) { document.querySelector(`[data-mood="${todayMood.mood}"]`)?.classList.add('mood-active'); }
+}
+function renderMoodHistory() {
+    const container = document.getElementById("moodHistoryList");
+    const entries = Object.entries(appData.moodHistory).sort((a,b) => b[0].localeCompare(a[0]));
+    if (entries.length === 0) { container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无记录</div>'; return; }
+    const moodMap = { happy: '😊 状态不错', neutral: '😐 情绪平稳', sad: '😔 有点低落' };
+    let html = '';
+    entries.forEach(([date, data]) => {
+        html += `<div class="bg-surface-50 p-4 rounded-xl border border-gray-100 mb-3 flex justify-between items-center"><span class="font-medium text-gray-600 text-sm">${date}</span><span class="font-bold text-gray-800 text-base">${moodMap[data.mood]}</span></div>`;
+    });
+    container.innerHTML = html;
+}
+document.querySelectorAll('.mood-emoji').forEach(el => el.addEventListener('click', e => setMood(e.currentTarget.getAttribute('data-mood'))));
+
+// ==================== 日记本 ====================
+function renderDiary() {
+    const d = appData.journalRecords[getTodayStr()] || {diary:'', takeaway:''};
+    document.getElementById("diaryThoughts").value = d.diary || '';
+    document.getElementById("diaryLearnings").value = d.takeaway || '';
+}
+window.saveDiary = function() {
+    const diary = document.getElementById("diaryThoughts").value.trim();
+    const takeaway = document.getElementById("diaryLearnings").value.trim();
+    if (!diary && !takeaway) { showToast("输入框空空的哦", "error"); return; }
+    appData.journalRecords[getTodayStr()] = appData.journalRecords[getTodayStr()] || {};
+    appData.journalRecords[getTodayStr()].diary = diary;
+    appData.journalRecords[getTodayStr()].takeaway = takeaway;
+    appData.journalRecords[getTodayStr()].savedAt = getNowDateTime();
+    saveData(); renderCalendar(); showToast("日记已封存");
+};
+window.clearDiaryUI = function() {
+    showConfirm("确定要清空吗？未保存的内容将丢失。", () => {
+        document.getElementById("diaryThoughts").value = ""; 
+        document.getElementById("diaryLearnings").value = ""; 
+    });
+};
+function renderMindHistory() {
+    const container = document.getElementById("mindHistoryList");
+    const entries = Object.entries(appData.journalRecords).sort((a,b) => b[0].localeCompare(a[0]));
+    if (entries.length===0) { container.innerHTML = '<div class="text-center text-gray-400 py-8">暂无记录</div>'; return; }
+    let html = '';
+    entries.forEach(([date, r]) => {
+        html += `<div class="bg-surface-50 p-5 rounded-2xl border border-gray-100 mb-5"><div class="font-bold text-gray-800 border-b border-gray-200 pb-3 mb-4 flex items-center gap-2"><i class="fas fa-moon text-gray-400"></i> ${date}</div>`;
+        if(r.diary) html += `<div class="mb-4"><span class="font-bold text-gray-700 text-sm mb-2 block">碎碎念：</span><p class="text-gray-600 text-sm leading-relaxed bg-white p-4 rounded-xl border border-gray-50">${escapeHtml(r.diary)}</p></div>`;
+        if(r.takeaway) html += `<div><span class="font-bold text-gray-700 text-sm mb-2 block">复盘规划：</span><p class="text-gray-600 text-sm leading-relaxed bg-white p-4 rounded-xl border border-gray-50">${escapeHtml(r.takeaway)}</p></div>`;
+        html += `</div>`;
+    });
+    container.innerHTML = html;
+}
+
+// ==================== 统计与日历 ====================
+function updateStatistics() {
+    const now = new Date();
+    
+    // 计算本周、本月、本年的起始日期
+    const weekStart = new Date(now);
+    const dow = weekStart.getDay() === 0 ? 6 : weekStart.getDay() - 1;
+    weekStart.setDate(weekStart.getDate() - dow);
+    weekStart.setHours(0,0,0,0);
+    
+    const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+    const yearStart = new Date(now.getFullYear(), 0, 1);
+    
+    function inRange(s, start) { const d=new Date(s); d.setHours(0,0,0,0); return d>=start && d<=now; }
+
+    let stats = {
+        week: { t: 0, f: 0, d: 0 },
+        month: { t: 0, f: 0, d: 0 },
+        year: { t: 0, f: 0, d: 0 }
+    };
+
+    appData.tasks.forEach(t => {
+        if (t.status==="已完成" && t.completedAt) {
+            const dateStr = new Date(t.completedAt).toISOString().split('T')[0];
+            if (inRange(dateStr, weekStart)) stats.week.t++;
+            if (inRange(dateStr, monthStart)) stats.month.t++;
+            if (inRange(dateStr, yearStart)) stats.year.t++;
+        }
+    });
+    
+    Object.keys(appData.workRecords).forEach(ds => {
+        const day = appData.workRecords[ds];
+        let dayHasWork = false;
+        let dayTotal = 0;
+        
+        ['morning','afternoon','evening'].forEach(p => {
+            if ((day[p]||[]).length > 0) { 
+                dayHasWork = true; 
+                dayTotal += computePeriodTotal(day[p]); 
+            }
+        });
+        
+        if (inRange(ds, weekStart)) { stats.week.f += dayTotal; if(dayHasWork) stats.week.d++; }
+        if (inRange(ds, monthStart)) { stats.month.f += dayTotal; if(dayHasWork) stats.month.d++; }
+        if (inRange(ds, yearStart)) { stats.year.f += dayTotal; if(dayHasWork) stats.year.d++; }
+    });
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+    };
+
+    setVal("weekTasks", stats.week.t);
+    setVal("weekFocus", stats.week.f);
+    setVal("weekCheckDays", stats.week.d);
+
+    setVal("monthTasks", stats.month.t);
+    setVal("monthFocus", stats.month.f);
+    setVal("monthCheckDays", stats.month.d);
+
+    setVal("yearTasks", stats.year.t);
+    setVal("yearFocus", stats.year.f);
+    setVal("yearCheckDays", stats.year.d);
+    
+    // 触发同步动画
+    const syncIcon = document.getElementById("syncIcon");
+    if(syncIcon) {
+        syncIcon.classList.add("fa-spin");
+        setTimeout(() => syncIcon.classList.remove("fa-spin"), 1000);
+    }
+}
+
+function renderCalendar() {
+    const year = currentCalendarYear, month = currentCalendarMonth;
+    const startWeekday = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month+1, 0).getDate();
+    const weekdays = ['日','一','二','三','四','五','六'];
+    
+    let html = `<div class="grid grid-cols-7 gap-2 text-center text-gray-400 font-bold text-xs mb-3">${weekdays.map(d=>`<div>${d}</div>`).join('')}</div><div class="grid grid-cols-7 gap-2">`;
+    for (let i=0; i<startWeekday; i++) html += `<div class="h-10 w-full"></div>`;
+    
+    for (let d=1; d<=daysInMonth; d++) {
+        const ds = `${year}-${String(month+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+        
+        const hasWork = appData.workRecords[ds] && ['morning','afternoon','evening'].some(p=>(appData.workRecords[ds][p]||[]).length>0);
+        const hasJournal = appData.journalRecords[ds] && (appData.journalRecords[ds].diary || appData.journalRecords[ds].takeaway);
+        const hasCheck = hasWork || hasJournal;
+        const isToday = (d===new Date().getDate() && month===new Date().getMonth() && year===new Date().getFullYear());
+        
+        let cls = "calendar-day h-10 w-full flex items-center justify-center rounded-xl cursor-default transition-all text-sm ";
+        if (hasCheck) cls += "bg-gradient-to-br from-amber-400 to-orange-400 text-white font-black shadow-md transform hover:scale-105 "; 
+        else cls += "bg-white/60 border border-white/50 text-gray-600 hover:bg-white/90 font-medium shadow-sm backdrop-blur-sm ";
+        
+        if (isToday && !hasCheck) cls += "border-2 border-dopamine-orange text-dopamine-orange font-bold bg-white/90 ";
+        if (isToday && hasCheck) cls += "ring-2 ring-offset-2 ring-dopamine-orange ring-offset-white/50 ";
+        
+        html += `<div class="${cls}" title="${ds}">${d}</div>`;
+    }
+    html += `</div>`;
+    document.getElementById("calendarContainer").innerHTML = html;
+    document.getElementById("calendarYearMonth").innerText = `${year}年 ${month+1}月`;
+}
+document.getElementById("prevMonthBtn").onclick = () => { if (currentCalendarMonth===0){currentCalendarYear--;currentCalendarMonth=11;} else currentCalendarMonth--; renderCalendar(); };
+document.getElementById("nextMonthBtn").onclick = () => { if (currentCalendarMonth===11){currentCalendarYear++;currentCalendarMonth=0;} else currentCalendarMonth++; renderCalendar(); };
+
+// ==================== 导入导出 ====================
+window.exportData = function() {
+    const blob = new Blob([JSON.stringify(appData, null, 2)], {type: "application/json"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `BetterMe_DataBackup_${getTodayStr()}.json`;
+    a.click(); URL.revokeObjectURL(url);
+};
+window.importData = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        try { 
+            const data = JSON.parse(e.target.result); 
+            showConfirm("确定导入数据？这会覆盖当前页面的所有记录。", () => {
+                appData = data; saveData(); loadData(); 
+                renderTasks(); renderHealth(); renderFoods(); renderDiary(); updateMoodUI(); renderWorkCheckDisplay(); renderCalendar(); updateStatistics();
+                showToast("导入成功！已恢复数据。"); 
+            });
+        } catch(err) { showToast("文件格式错误，请检查备份文件！", "error"); }
+        event.target.value = '';
+    };
+    reader.readAsText(file);
+};
+
+// ==================== 初始化与定时器 ====================
+function displayDate() {
+    const d = new Date();
+    document.getElementById("currentDate").innerText = `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} ${['周日','周一','周二','周三','周四','周五','周六'][d.getDay()]}`;
+}
+function realtimeTick() { renderWorkCheckDisplay(); }
+
+function init() { 
+    loadData(); displayDate(); 
+    renderTasks(); renderHealth(); renderFoods(); renderDiary(); updateMoodUI(); 
+    renderWorkCheckDisplay(); renderCalendar(); updateStatistics();
+}
+document.getElementById("taskInput").addEventListener("keypress", e => { if (e.key==="Enter") window.addTask(); });
+document.getElementById("foodInput").addEventListener("keypress", e => { if (e.key==="Enter") window.addFood(); });
+document.getElementById("weightInput").addEventListener("keypress", e => { if (e.key==="Enter") window.saveWeight(); });
+
+setInterval(realtimeTick, 1000); 
+setInterval(() => { displayDate(); renderCalendar(); }, 60000); 
+
+init();
+</script>
+</body>
+</html>
